@@ -75,9 +75,7 @@ dblp.appendRanks = function () {
         } else {
           urls = "";
         }
-        element.after(
-          getRankSpan(ccf.resolveVenueUrl(urls, issue), "url"),
-        );
+        element.after(getRankSpan(ccf.resolveVenueUrl(urls, issue), "url"));
       }
     }
   });

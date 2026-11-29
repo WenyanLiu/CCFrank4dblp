@@ -56,7 +56,8 @@ function processPacmPlJournal(resp) {
   // Handle missing number - traverse the hits we actually received.
   if (number === "") {
     for (let i = 0; i < hits.length; i++) {
-      let hit_number = hits[i] && hits[i].info ? hits[i].info.number : undefined;
+      let hit_number =
+        hits[i] && hits[i].info ? hits[i].info.number : undefined;
       if (hit_number) {
         number = hit_number.toString().toLowerCase();
         break;
@@ -80,7 +81,16 @@ function getExtensionVersion() {
  * Show a visible, clickable failure badge instead of silently dropping a
  * lookup. Clicking the badge retries the query.
  */
-function insertFailSpan(node, kind, status, query_url, title, authorA, year, site) {
+function insertFailSpan(
+  node,
+  kind,
+  status,
+  query_url,
+  title,
+  authorA,
+  year,
+  site,
+) {
   let span = ccf.getFailSpan(kind, status);
   span.on("click", function (event) {
     event.stopPropagation();
@@ -109,16 +119,26 @@ function extractDblpUrl(info) {
 }
 
 function rememberFailure(query_url, kind, status) {
-  rankFailedQueries.set(query_url, { at: Date.now(), kind: kind, status: status });
+  rankFailedQueries.set(query_url, {
+    at: Date.now(),
+    kind: kind,
+    status: status,
+  });
 }
 
 function appendRankSpans(node, dblp_url, resp, site) {
-  const firstInfo = resp && Array.isArray(resp.hit) && resp.hit[0] ? resp.hit[0].info : null;
+  const firstInfo =
+    resp && Array.isArray(resp.hit) && resp.hit[0] ? resp.hit[0].info : null;
   if (dblp_url === "/journals/pacmmod/pacmmod") {
     dblp_url = ccf.resolveVenueUrl(dblp_url, firstInfo ? firstInfo.number : "");
   }
   // Find a new vul: rankDB lacks of `tacas` etc., but it does occur in CCF_RANKS.
-  if (typeof dblp_url == "undefined" && resp && resp["@total"] != 0 && firstInfo) {
+  if (
+    typeof dblp_url == "undefined" &&
+    resp &&
+    resp["@total"] != 0 &&
+    firstInfo
+  ) {
     let dblp_abbr = firstInfo.number;
     if (typeof dblp_abbr == "undefined" || isNaN(dblp_abbr)) {
       dblp_abbr = firstInfo.venue;
@@ -242,7 +262,8 @@ function fetchFromDblpApi(query_url, node, title, year, site, onSettled) {
         for (var h = 0; h < sent; h++) {
           let info = hits[h] && hits[h].info ? hits[h].info : {};
           if (INFORMAL_PUBLICATION_TYPES.has(info.type)) {
-            if (firstInformalUrl === "") firstInformalUrl = extractDblpUrl(info);
+            if (firstInformalUrl === "")
+              firstInformalUrl = extractDblpUrl(info);
             continue;
           }
           let year_fuzzy = info.year;

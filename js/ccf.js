@@ -58,7 +58,7 @@ ccf.buildIndex = function (rows, abbrAliases) {
       throw new Error(where + ": missing full name");
     }
     if (typeof r.abbr !== "string") {
-      throw new Error(where + ": abbr must be a string (use \"\" when absent)");
+      throw new Error(where + ': abbr must be a string (use "" when absent)');
     }
     if (!r.noDblpUrl) {
       if (typeof r.url !== "string" || r.url.charAt(0) !== "/") {
@@ -75,10 +75,7 @@ ccf.buildIndex = function (rows, abbrAliases) {
       // Only owning rows define the canonical URL's rank and display name.
       // shareUrl rows are aliases that keep contributing the other tables.
       if (!r.shareUrl) {
-        if (
-          seenUrlRank[r.url] !== undefined &&
-          seenUrlRank[r.url] !== r.rank
-        ) {
+        if (seenUrlRank[r.url] !== undefined && seenUrlRank[r.url] !== r.rank) {
           throw new Error(
             where +
               ": rank conflict on " +
@@ -98,14 +95,33 @@ ccf.buildIndex = function (rows, abbrAliases) {
 
       if (r.dblpKey !== "") {
         if (seenDb[r.dblpKey] !== undefined && seenDb[r.dblpKey] !== r.url) {
-          warn("dblpKey alias " + r.dblpKey + " -> " + r.url + " (was " + seenDb[r.dblpKey] + ")");
+          warn(
+            "dblpKey alias " +
+              r.dblpKey +
+              " -> " +
+              r.url +
+              " (was " +
+              seenDb[r.dblpKey] +
+              ")",
+          );
         }
         seenDb[r.dblpKey] = r.url;
         idx.rankDb[r.dblpKey] = r.url;
       }
 
-      if (seenFullUrl[fullKey] !== undefined && seenFullUrl[fullKey] !== r.url) {
-        warn("full name alias " + r.full + " -> " + r.url + " (was " + seenFullUrl[fullKey] + ")");
+      if (
+        seenFullUrl[fullKey] !== undefined &&
+        seenFullUrl[fullKey] !== r.url
+      ) {
+        warn(
+          "full name alias " +
+            r.full +
+            " -> " +
+            r.url +
+            " (was " +
+            seenFullUrl[fullKey] +
+            ")",
+        );
       }
       seenFullUrl[fullKey] = r.url;
       idx.fullUrl[fullKey] = r.url;
@@ -115,7 +131,15 @@ ccf.buildIndex = function (rows, abbrAliases) {
     // abbreviations out of the index as well (no dangling abbrFull keys).
     if (r.abbr !== "" && !r.noDblpUrl) {
       if (seenAbbr[r.abbr] !== undefined && seenAbbr[r.abbr] !== fullKey) {
-        warn("abbr alias " + r.abbr + " -> " + r.full + " (was " + seenAbbr[r.abbr] + ")");
+        warn(
+          "abbr alias " +
+            r.abbr +
+            " -> " +
+            r.full +
+            " (was " +
+            seenAbbr[r.abbr] +
+            ")",
+        );
       }
       seenAbbr[r.abbr] = fullKey;
       idx.abbrFull[r.abbr] = fullKey;
@@ -170,20 +194,37 @@ ccf.install = function (rows, abbrAliases) {
   expectations.forEach(([url, expected]) => {
     const actual = idx.rankUrl[url];
     if (actual !== expected) {
-      throw new Error("CCF index regression: " + url + " expected " + expected + " got " + actual);
+      throw new Error(
+        "CCF index regression: " +
+          url +
+          " expected " +
+          expected +
+          " got " +
+          actual,
+      );
     }
   });
   if (idx.abbrFull[""] !== undefined) {
-    throw new Error("CCF index regression: empty abbreviation must not be indexed");
+    throw new Error(
+      "CCF index regression: empty abbreviation must not be indexed",
+    );
   }
-  if (idx.rankFullName["/journals/bioinformatics/bioinformatics"] !== "Bioinformatics") {
-    throw new Error("CCF index regression: Bioinformatics display name was overwritten");
+  if (
+    idx.rankFullName["/journals/bioinformatics/bioinformatics"] !==
+    "Bioinformatics"
+  ) {
+    throw new Error(
+      "CCF index regression: Bioinformatics display name was overwritten",
+    );
   }
   return idx;
 };
 
 if (typeof CCF_RANKS !== "undefined") {
-  ccf.install(CCF_RANKS, typeof CCF_ABBR_ALIASES !== "undefined" ? CCF_ABBR_ALIASES : {});
+  ccf.install(
+    CCF_RANKS,
+    typeof CCF_ABBR_ALIASES !== "undefined" ? CCF_ABBR_ALIASES : {},
+  );
 }
 
 ccf.getRankInfo = function (refine, type) {

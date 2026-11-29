@@ -61,7 +61,9 @@
   white-space: pre-wrap;
   word-break: break-word;
   text-align: left;
-  font: 12px/1.5 Consolas, monospace;
+  font:
+    12px/1.5 Consolas,
+    monospace;
   pointer-events: none;
 }
 

@@ -13,11 +13,20 @@
 const hostname = window.location.hostname;
 if (hostname.startsWith("dblp") && typeof dblp !== "undefined") {
   dblp.run();
-} else if (hostname.startsWith("scholar.google") && typeof scholar !== "undefined") {
+} else if (
+  hostname.startsWith("scholar.google") &&
+  typeof scholar !== "undefined"
+) {
   scholar.run();
-} else if (hostname.includes("connectedpaper") && typeof connectedpapers !== "undefined") {
+} else if (
+  hostname.includes("connectedpaper") &&
+  typeof connectedpapers !== "undefined"
+) {
   connectedpapers.run();
-} else if (hostname.includes("semanticscholar") && typeof semanticscholar !== "undefined") {
+} else if (
+  hostname.includes("semanticscholar") &&
+  typeof semanticscholar !== "undefined"
+) {
   semanticscholar.run();
 } else if (
   (hostname.includes("webofscience") || hostname.includes("clarivate")) &&
