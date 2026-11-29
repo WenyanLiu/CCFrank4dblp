@@ -22,6 +22,8 @@ dblp.run = function () {
   } else {
     let popstateBound = false;
     dblp._pollInterval = setInterval(function () {
+      // A hidden tab has no results to badge; skip the full DOM scan.
+      if (document.hidden) return;
       let message = $("#completesearch-publs > div > p.waiting");
       if (message.css("display") == "none") {
         if (!popstateBound) {
@@ -33,6 +35,7 @@ dblp.run = function () {
         dblp.appendRanks();
       }
     }, 700);
+    window.addEventListener("pagehide", dblp.stop);
   }
 };
 
@@ -48,7 +51,8 @@ dblp.appendRanks = function () {
   const TRAILING_NUMERIC_PATTERN = /[0-9]{1,4}(-[0-9]{1,4})?$/;
   elements.each(function () {
     let element = $(this);
-    let source = element.attr("href");
+    // href can be absent on partially rendered / changed DOM.
+    let source = element.attr("href") || "";
     if (source.length != 0 && !element.next().hasClass("ccf-rank")) {
       for (let getRankSpan of dblp.rankSpanList) {
         let issueName = element.find("span[itemprop=issueNumber]").text();
@@ -91,7 +95,7 @@ dblp.appendRank = function (selector) {
       // `urls` already starts with "/" (e.g. /journals/pacmmod).
       let url = ccf.rankDb[urls];
       if (typeof url === "undefined" && urls.indexOf("/journals/") === 0) {
-        // New journals may not be in the generated rankDb yet; rebuild the
+        // New journals may not be in the rankDb index yet; rebuild the
         // canonical dblp venue key (e.g. /journals/pacmmod -> /journals/pacmmod/pacmmod).
         let parts = urls.split("/").filter(Boolean);
         url = urls + "/" + parts[parts.length - 1];

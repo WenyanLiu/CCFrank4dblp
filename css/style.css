@@ -24,10 +24,6 @@
   background-color: #8eba3a;
 }
 
-.ccf-e {
-  background-color: #4aa3ea;
-}
-
 .ccf-p {
   background-color: #6c757d;
 }
@@ -49,13 +45,24 @@
 .ccf-tooltip .ccf-tooltiptext {
   visibility: hidden;
   background-color: #007bff;
+  color: #ffffff;
   border-radius: 6px;
-  padding: 5px 5px;
+  padding: 6px 8px;
   bottom: 100%;
   left: 50%;
   position: absolute;
   z-index: 980624;
-  margin-left: -60px;
+  /* Center on the badge instead of a hard-coded -60px offset, and let long
+     venue names wrap instead of stretching the tooltip off-screen. */
+  transform: translateX(-50%);
+  margin: 0 0 6px;
+  min-width: 160px;
+  max-width: 320px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  text-align: left;
+  font: 12px/1.5 Consolas, monospace;
+  pointer-events: none;
 }
 
 .ccf-tooltip:hover .ccf-tooltiptext {

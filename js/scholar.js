@@ -8,6 +8,10 @@ const scholar = {};
 
 scholar.rankSpanList = [];
 
+// Long result lists used to queue one timer per row on every poll, with a
+// delay of 100ms * index (unbounded). Mark rows once and cap the delay.
+const scholarQueueDelay = (index) => Math.min(100 * index, 2000);
+
 scholar.run = function () {
   let url = window.location.pathname;
   if (url == "/scholar") {
@@ -21,21 +25,24 @@ scholar.run = function () {
 scholar.appendRank = function () {
   let elements = $("#gs_res_ccl_mid > div > div.gs_ri");
   elements.each(function (index) {
-    let node = $(this).find("h3 > a");
+    let row = $(this);
+    if (row.hasClass("ccf-ranked")) return;
+    let node = row.find("h3 > a");
     let title = node.text();
     // Skip entries whose DOM changed so one malformed result cannot abort the loop.
     if (!node.length || !title || node.next().hasClass("ccf-rank")) return;
 
-    let data = $(this)
+    let data = row
       .find("div.gs_a")
       .text()
       .replace(/[\,\-\…]/g, "")
       .split(" ");
     let author = data[1];
     let year = data.slice(-3)[0];
+    row.addClass("ccf-ranked");
     setTimeout(function () {
       fetchRank(node, title, author, year, scholar);
-    }, 100 * index);
+    }, scholarQueueDelay(index));
   });
 };
 
@@ -78,6 +85,6 @@ scholar.appendRanks = function () {
     $(this).addClass("ccf-ranked");
     setTimeout(function () {
       fetchRank(node, title, author, year, scholar);
-    }, 100 * index);
+    }, scholarQueueDelay(index));
   });
 };

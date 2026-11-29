@@ -6,68 +6,241 @@
 
 const ccf = {};
 
+// Initialise the dictionaries as prototype-less objects so keys such as
+// "constructor" / "__proto__" can never resolve to Object.prototype values.
+// ccf.install() fills them from CCF_RANKS as soon as the data file has loaded.
+function emptyDict() {
+  return Object.create(null);
+}
+
+ccf.rankUrl = emptyDict();
+ccf.rankFullName = emptyDict();
+ccf.rankAbbrName = emptyDict();
+ccf.rankDb = emptyDict();
+ccf.fullUrl = emptyDict();
+ccf.abbrFull = emptyDict();
+ccf.indexWarnings = [];
+
+/**
+ * Build the six lookup dictionaries from the structured CCF_RANKS array.
+ * This replaces dataGen.js: there is no generated file to keep in sync and
+ * no build step - the published zip is still plain source code.
+ *
+ * Validation is deliberately strict for things that change what users see
+ * (rank values, missing fields, conflicting canonical URLs) and permissive
+ * for deliberate aliases (one dblpKey / full name / abbreviation serving
+ * several rows); those are recorded in index.warnings for review.
+ */
+ccf.buildIndex = function (rows, abbrAliases) {
+  const idx = {
+    rankUrl: emptyDict(),
+    rankFullName: emptyDict(),
+    rankAbbrName: emptyDict(),
+    rankDb: emptyDict(),
+    fullUrl: emptyDict(),
+    abbrFull: emptyDict(),
+    warnings: [],
+  };
+  const VALID_RANKS = new Set(["A", "B", "C", "P"]);
+  const seenUrlRank = emptyDict();
+  const seenDb = emptyDict();
+  const seenFullUrl = emptyDict();
+  const seenAbbr = emptyDict();
+
+  const warn = (msg) => idx.warnings.push(msg);
+
+  rows.forEach((r, i) => {
+    const where = "CCF_RANKS[" + i + "] (" + (r.full || "?") + ")";
+    if (!VALID_RANKS.has(r.rank)) {
+      throw new Error(where + ": invalid rank " + JSON.stringify(r.rank));
+    }
+    if (typeof r.full !== "string" || r.full.length === 0) {
+      throw new Error(where + ": missing full name");
+    }
+    if (typeof r.abbr !== "string") {
+      throw new Error(where + ": abbr must be a string (use \"\" when absent)");
+    }
+    if (!r.noDblpUrl) {
+      if (typeof r.url !== "string" || r.url.charAt(0) !== "/") {
+        throw new Error(where + ": url must start with '/'");
+      }
+      if (typeof r.dblpKey !== "string") {
+        throw new Error(where + ": missing dblpKey");
+      }
+    }
+
+    const fullKey = r.full.toUpperCase();
+
+    if (!r.noDblpUrl) {
+      // Only owning rows define the canonical URL's rank and display name.
+      // shareUrl rows are aliases that keep contributing the other tables.
+      if (!r.shareUrl) {
+        if (
+          seenUrlRank[r.url] !== undefined &&
+          seenUrlRank[r.url] !== r.rank
+        ) {
+          throw new Error(
+            where +
+              ": rank conflict on " +
+              r.url +
+              " (" +
+              seenUrlRank[r.url] +
+              " vs " +
+              r.rank +
+              ") - mark the alias row with shareUrl: true",
+          );
+        }
+        seenUrlRank[r.url] = r.rank;
+        idx.rankUrl[r.url] = r.rank;
+        idx.rankFullName[r.url] = r.full;
+        idx.rankAbbrName[r.url] = r.abbr;
+      }
+
+      if (r.dblpKey !== "") {
+        if (seenDb[r.dblpKey] !== undefined && seenDb[r.dblpKey] !== r.url) {
+          warn("dblpKey alias " + r.dblpKey + " -> " + r.url + " (was " + seenDb[r.dblpKey] + ")");
+        }
+        seenDb[r.dblpKey] = r.url;
+        idx.rankDb[r.dblpKey] = r.url;
+      }
+
+      if (seenFullUrl[fullKey] !== undefined && seenFullUrl[fullKey] !== r.url) {
+        warn("full name alias " + r.full + " -> " + r.url + " (was " + seenFullUrl[fullKey] + ")");
+      }
+      seenFullUrl[fullKey] = r.url;
+      idx.fullUrl[fullKey] = r.url;
+    }
+
+    // Entries without a dblp URL cannot resolve to a rank, so keep their
+    // abbreviations out of the index as well (no dangling abbrFull keys).
+    if (r.abbr !== "" && !r.noDblpUrl) {
+      if (seenAbbr[r.abbr] !== undefined && seenAbbr[r.abbr] !== fullKey) {
+        warn("abbr alias " + r.abbr + " -> " + r.full + " (was " + seenAbbr[r.abbr] + ")");
+      }
+      seenAbbr[r.abbr] = fullKey;
+      idx.abbrFull[r.abbr] = fullKey;
+    }
+  });
+
+  Object.keys(abbrAliases || {}).forEach((alias) => {
+    const target = abbrAliases[alias];
+    if (idx.abbrFull[target] === undefined) {
+      throw new Error("abbr alias " + alias + ": unknown target " + target);
+    }
+    idx.abbrFull[alias] = idx.abbrFull[target];
+  });
+
+  return idx;
+};
+
+/**
+ * Install the index onto ccf (idempotent). Called at load time and lazily as
+ * a fallback so a different content-script order cannot leave us with empty
+ * dictionaries.
+ */
+ccf.install = function (rows, abbrAliases) {
+  if (ccf._index) return ccf._index;
+  if (!rows && typeof CCF_RANKS !== "undefined") rows = CCF_RANKS;
+  if (!abbrAliases && typeof CCF_ABBR_ALIASES !== "undefined") {
+    abbrAliases = CCF_ABBR_ALIASES;
+  }
+  if (!rows) return null;
+
+  const idx = ccf.buildIndex(rows, abbrAliases || {});
+  ccf.rankUrl = idx.rankUrl;
+  ccf.rankFullName = idx.rankFullName;
+  ccf.rankAbbrName = idx.rankAbbrName;
+  ccf.rankDb = idx.rankDb;
+  ccf.fullUrl = idx.fullUrl;
+  ccf.abbrFull = idx.abbrFull;
+  ccf.indexWarnings = idx.warnings;
+  ccf._index = idx;
+
+  // Cheap regression assertions for the mistakes this refactor fixes.
+  const expectations = [
+    ["/journals/tods/tods", "A"],
+    ["/journals/jacm/jacm", "A"],
+    ["/journals/bioinformatics/bioinformatics", "A"],
+    ["/journals/tiot/tiot", "C"],
+    ["/journals/www/www", "B"],
+    ["/conf/www/www", "A"],
+    ["/conf/spin/spin", "C"],
+    ["/journals/corr/corr", "P"],
+  ];
+  expectations.forEach(([url, expected]) => {
+    const actual = idx.rankUrl[url];
+    if (actual !== expected) {
+      throw new Error("CCF index regression: " + url + " expected " + expected + " got " + actual);
+    }
+  });
+  if (idx.abbrFull[""] !== undefined) {
+    throw new Error("CCF index regression: empty abbreviation must not be indexed");
+  }
+  if (idx.rankFullName["/journals/bioinformatics/bioinformatics"] !== "Bioinformatics") {
+    throw new Error("CCF index regression: Bioinformatics display name was overwritten");
+  }
+  return idx;
+};
+
+if (typeof CCF_RANKS !== "undefined") {
+  ccf.install(CCF_RANKS, typeof CCF_ABBR_ALIASES !== "undefined" ? CCF_ABBR_ALIASES : {});
+}
+
 ccf.getRankInfo = function (refine, type) {
+  if (!ccf._index) ccf.install();
+
   let rankInfo = {};
   rankInfo.ranks = [];
   rankInfo.info = "";
   let rank;
   let url;
+  const key = typeof refine === "string" ? refine.trim() : "";
+
   if (type == "url") {
-    rank = ccf.rankUrl[refine];
-    url = refine;
-  } else if (type == "abbr") {
-    if (refine === undefined) {
+    url = key;
+    rank = ccf.rankUrl[url];
+  } else if (type == "abbr" || type == "meeting") {
+    if (key === "") {
+      // WoS sometimes supplies an empty conference name. It used to hit
+      // abbrFull[""] === "ARXIV" and render a bogus "Preprint" badge.
       rank = "none";
-      rankInfo.info += "Not Found\n";
     } else {
-      let full = ccf.abbrFull[refine];
-      url = ccf.fullUrl[full];
-      if (full === undefined) {
-        refine = refine.substring(0, refine.length - 1);
-        let res = Object.keys(ccf.fullUrl).filter(function (k) {
-          return k.indexOf(refine.toUpperCase()) == 0;
+      let full = ccf.abbrFull[key];
+      if (full === undefined && type == "abbr") {
+        // dblp issue names occasionally carry a trailing issue digit
+        // (e.g. CCS13 -> CCS). Only accept an unambiguous prefix hit.
+        const base = key.substring(0, key.length - 1).toUpperCase();
+        const matches = Object.keys(ccf.fullUrl).filter(function (k) {
+          return k.indexOf(base) == 0;
         });
-        // res is an array of matching full names; use the first match.
-        url = res.length ? ccf.fullUrl[res[0]] : false;
+        if (matches.length === 1) full = matches[0];
       }
-      rank = ccf.rankUrl[url];
+      url = full === undefined ? undefined : ccf.fullUrl[full];
+      rank = url === undefined ? undefined : ccf.rankUrl[url];
     }
-  } else if (type == "meeting") {
-    let full = ccf.abbrFull[refine];
-    url = ccf.fullUrl[full];
-    rank = ccf.rankUrl[url];
   } else {
-    url = ccf.fullUrl[refine];
-    rank = ccf.rankUrl[url];
+    // WoS "publication": fullUrl is keyed by the UPPER-CASED full name.
+    url = ccf.fullUrl[key.toUpperCase()];
+    rank = url === undefined ? undefined : ccf.rankUrl[url];
   }
-  if (rank == undefined) {
+
+  if (rank === undefined || rank === "none") {
     rank = "none";
-    rankInfo.info += "Not Found\n";
+    rankInfo.info = "Not Found\n";
   } else {
-    rankInfo.info += ccf.rankFullName[url];
-    let abbrname = ccf.rankAbbrName[url];
-    if (abbrname != "") {
-      rankInfo.info += " (" + abbrname + ")";
-    }
-    if (rank == "E") {
-      rankInfo.info += ": Expanded\n";
-    } else if (rank == "P") {
-      rankInfo.info += ": Preprint\n";
-    } else {
-      rankInfo.info += ": CCF " + rank + "\n";
-    }
+    const fullName = ccf.rankFullName[url] || "";
+    const abbrname = ccf.rankAbbrName[url] || "";
+    rankInfo.info = fullName + (abbrname !== "" ? " (" + abbrname + ")" : "");
+    rankInfo.info += rank == "P" ? ": Preprint\n" : ": CCF " + rank + "\n";
   }
   rankInfo.ranks.push(rank);
   return rankInfo;
 };
 
 ccf.getRankClass = function (ranks) {
-  for (let rank of "ABCEP") {
-    for (let r of ranks) {
-      if (r[0] == rank) {
-        return "ccf-" + rank.toLowerCase();
-      }
-    }
+  const rank = ranks && ranks[0];
+  if (rank === "A" || rank === "B" || rank === "C" || rank === "P") {
+    return "ccf-" + rank.toLowerCase();
   }
   return "ccf-none";
 };
@@ -156,14 +329,12 @@ ccf.getRankSpan = function (refine, type) {
     .addClass("ccf-rank")
     .addClass(ccf.getRankClass(rankInfo.ranks));
   let firstRank = rankInfo.ranks[0];
-  if (firstRank == "E") {
-    span.text("Expanded");
-  } else if (firstRank == "P") {
+  if (firstRank == "P") {
     span.text("Preprint");
   } else if (firstRank == "none") {
     span.text("CCF None");
   } else {
-    span.text("CCF " + rankInfo.ranks.join("/"));
+    span.text("CCF " + firstRank);
   }
   if (rankInfo.info.length != 0) {
     span

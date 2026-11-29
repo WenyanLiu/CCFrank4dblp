@@ -24,7 +24,25 @@
         "https://dblp.org/*",
         "https://dblp.uni-trier.de/*",
         "https://dblp2.uni-trier.de/*",
-        "https://dblp.dagstuhl.de/*",
+        "https://dblp.dagstuhl.de/*"
+      ],
+      "css": [
+        "css/style.css",
+        "css/filter.css"
+      ],
+      "js": [
+        "lib/jquery-3.5.1.min.js",
+        "js/dblp.js",
+        "js/apiCache.js",
+        "data/ccfRanks.js",
+        "js/ccf.js",
+        "js/fetchRank.js",
+        "js/filter.js",
+        "script.js"
+      ]
+    },
+    {
+      "matches": [
         "https://scholar.google.ae/*",
         "https://scholar.google.at/*",
         "https://scholar.google.be/*",
@@ -102,30 +120,70 @@
         "https://scholar.google.ru/*",
         "https://scholar.google.se/*",
         "https://scholar.google.si/*",
-        "https://scholar.google.sk/*",
-        "https://www.connectedpapers.com/main/*",
-        "https://www.webofscience.com/*",
-        "https://webofscience.clarivate.cn/*",
-        "https://www.semanticscholar.org/*"
+        "https://scholar.google.sk/*"
       ],
-      "css": ["css/style.css", "css/filter.css"],
+      "css": [
+        "css/style.css"
+      ],
       "js": [
         "lib/jquery-3.5.1.min.js",
-        "js/dblp.js",
-        "js/connectedpapers.js",
         "js/scholar.js",
-        "js/semanticscholar.js",
-        "js/wos.js",
         "js/apiCache.js",
+        "data/ccfRanks.js",
         "js/ccf.js",
         "js/fetchRank.js",
-        "js/filter.js",
-        "data/ccfRankAbbr.js",
-        "data/ccfRankFull.js",
-        "data/ccfRankDb.js",
-        "data/ccfRankUrl.js",
-        "data/ccfFullUrl.js",
-        "data/ccfAbbrFull.js",
+        "script.js"
+      ]
+    },
+    {
+      "matches": [
+        "https://www.connectedpapers.com/main/*"
+      ],
+      "css": [
+        "css/style.css"
+      ],
+      "js": [
+        "lib/jquery-3.5.1.min.js",
+        "js/connectedpapers.js",
+        "js/apiCache.js",
+        "data/ccfRanks.js",
+        "js/ccf.js",
+        "js/fetchRank.js",
+        "script.js"
+      ]
+    },
+    {
+      "matches": [
+        "https://www.semanticscholar.org/*"
+      ],
+      "css": [
+        "css/style.css"
+      ],
+      "js": [
+        "lib/jquery-3.5.1.min.js",
+        "js/semanticscholar.js",
+        "js/apiCache.js",
+        "data/ccfRanks.js",
+        "js/ccf.js",
+        "js/fetchRank.js",
+        "script.js"
+      ]
+    },
+    {
+      "matches": [
+        "https://www.webofscience.com/*",
+        "https://webofscience.clarivate.cn/*"
+      ],
+      "css": [
+        "css/style.css"
+      ],
+      "js": [
+        "lib/jquery-3.5.1.min.js",
+        "js/wos.js",
+        "js/apiCache.js",
+        "data/ccfRanks.js",
+        "js/ccf.js",
+        "js/fetchRank.js",
         "script.js"
       ]
     }
@@ -133,12 +191,13 @@
   "host_permissions": [
     "*://dblp.org/*",
     "*://dblp.uni-trier.de/*",
-    "*://dblp.dagstuhl.de/*"
+    "*://dblp.dagstuhl.de/*",
+    "*://dblp2.uni-trier.de/*"
   ],
   "browser_specific_settings": {
     "gecko": {
       "id": "{cc79b7c3-7c57-4051-a3cc-9e9fccf5855b}",
-      "strict_min_version": "58.0"
+      "strict_min_version": "109.0"
     }
   }
 }

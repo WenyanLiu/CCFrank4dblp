@@ -16,9 +16,11 @@ const PACM_PL_CONFERENCE_MAP = {
 
 // dblp mirrors tried in order when the main site's search backend is
 // unavailable (dblp.org search occasionally returns HTTP 503 for weeks).
+// dblp2.uni-trier.de is matched in the manifest and granted host permission.
 const DBLP_API_HOSTS = [
   "https://dblp.org",
   "https://dblp.uni-trier.de",
+  "https://dblp2.uni-trier.de",
   "https://dblp.dagstuhl.de",
 ];
 
@@ -47,13 +49,14 @@ const rankFailedQueries = new Map();
  * @returns {string} DBLP URL for the conference or default PACMPL journal URL
  */
 function processPacmPlJournal(resp) {
-  let number_raw = resp.hit[0]?.info?.number;
+  const hits = Array.isArray(resp.hit) ? resp.hit : [];
+  let number_raw = hits[0] && hits[0].info ? hits[0].info.number : undefined;
   let number = number_raw ? number_raw.toString().toLowerCase() : "";
 
-  // Handle missing number - traverse resp.hit array to find an element with number info
+  // Handle missing number - traverse the hits we actually received.
   if (number === "") {
-    for (let i = 0; i < resp["@sent"]; i++) {
-      let hit_number = resp.hit[i]?.info?.number;
+    for (let i = 0; i < hits.length; i++) {
+      let hit_number = hits[i] && hits[i].info ? hits[i].info.number : undefined;
       if (hit_number) {
         number = hit_number.toString().toLowerCase();
         break;
@@ -91,10 +94,16 @@ function insertFailSpan(node, kind, status, query_url, title, authorA, year, sit
 /**
  * dblp uses /rec/journals/... record URLs, while rankDb keys use /db/ style
  * paths. Normalize the few journal-proceedings cases we need to identify.
+ * URLs without a /rec/ segment (or with a truncated path) yield "" instead
+ * of a garbage key built from a -1 index.
  */
 function extractDblpUrl(info) {
   let url = (info && info.url) || "";
-  let key = url.substring(url.indexOf("/rec/") + 4, url.lastIndexOf("/"));
+  let start = url.indexOf("/rec/");
+  if (start === -1) return "";
+  let end = url.lastIndexOf("/");
+  if (end <= start + 4) return "";
+  let key = url.substring(start + 4, end);
   if (key === "/journals/pacmmod") return "/journals/pacmmod/pacmmod";
   return key;
 }
@@ -104,17 +113,15 @@ function rememberFailure(query_url, kind, status) {
 }
 
 function appendRankSpans(node, dblp_url, resp, site) {
+  const firstInfo = resp && Array.isArray(resp.hit) && resp.hit[0] ? resp.hit[0].info : null;
   if (dblp_url === "/journals/pacmmod/pacmmod") {
-    dblp_url = ccf.resolveVenueUrl(
-      dblp_url,
-      resp && resp.hit && resp.hit[0] ? resp.hit[0].info.number : "",
-    );
+    dblp_url = ccf.resolveVenueUrl(dblp_url, firstInfo ? firstInfo.number : "");
   }
-  // Find a new vul: rankDB lacks of `tacas` etc., but it does occur in file `dataGen`.
-  if (typeof dblp_url == "undefined" && resp["@total"] != 0) {
-    let dblp_abbr = resp.hit[0].info.number;
+  // Find a new vul: rankDB lacks of `tacas` etc., but it does occur in CCF_RANKS.
+  if (typeof dblp_url == "undefined" && resp && resp["@total"] != 0 && firstInfo) {
+    let dblp_abbr = firstInfo.number;
     if (typeof dblp_abbr == "undefined" || isNaN(dblp_abbr)) {
-      dblp_abbr = resp.hit[0].info.venue;
+      dblp_abbr = firstInfo.venue;
     }
     for (let getRankSpan of site.rankSpanList) {
       $(node).after(getRankSpan(dblp_abbr, "abbr"));
@@ -188,14 +195,14 @@ function fetchRank(node, title, authorA, year, site, retryIndex = 0) {
     }
   } else {
     rankPendingQueries.add(query_url);
-    fetchFromDblpApi(query_url, node, title, authorA, year, site, function () {
+    fetchFromDblpApi(query_url, node, title, year, site, function () {
       rankPendingQueries.delete(query_url);
     });
   }
 }
 
-function fetchFromDblpApi(query_url, node, title, authorA, year, site, onSettled) {
-  console.debug('fetch from API: %s (%s) "%s"', authorA, year, title);
+function fetchFromDblpApi(query_url, node, title, year, site, onSettled) {
+  console.debug('fetch from API: "%s" (%s)', title, year);
   console.debug("query url: %s", query_url);
 
   var hostIndex = 0;
@@ -204,7 +211,7 @@ function fetchFromDblpApi(query_url, node, title, authorA, year, site, onSettled
 
   function fail(kind, status) {
     rememberFailure(query_url, kind, status);
-    insertFailSpan(node, kind, status, query_url, title, authorA, year, site);
+    insertFailSpan(node, kind, status, query_url, title, "", year, site);
     onSettled();
   }
 
@@ -216,6 +223,10 @@ function fetchFromDblpApi(query_url, node, title, authorA, year, site, onSettled
   function handleResponse(resp, status) {
     try {
       var dblp_url = "";
+      const hits = Array.isArray(resp.hit) ? resp.hit : [];
+      // @sent can exceed the hits actually transmitted; never index past the
+      // array (it used to be caught as a parse error and switch mirrors).
+      const sent = Math.min(Number(resp["@sent"]) || 0, hits.length);
       if (resp["@total"] == 0) {
         // Zero hits are often transient (indexing delay or mirror hiccup).
         // Never cache this as a CCF-None verdict for 24 hours: show a
@@ -224,12 +235,12 @@ function fetchFromDblpApi(query_url, node, title, authorA, year, site, onSettled
         return;
       }
       if (resp["@total"] == 1) {
-        dblp_url = extractDblpUrl(resp.hit[0].info);
+        dblp_url = extractDblpUrl(hits[0] && hits[0].info);
       } else {
         var year_last_check = 0;
         var firstInformalUrl = "";
-        for (var h = 0; h < resp["@sent"]; h++) {
-          let info = resp.hit[h].info;
+        for (var h = 0; h < sent; h++) {
+          let info = hits[h] && hits[h].info ? hits[h].info : {};
           if (INFORMAL_PUBLICATION_TYPES.has(info.type)) {
             if (firstInformalUrl === "") firstInformalUrl = extractDblpUrl(info);
             continue;
@@ -263,7 +274,7 @@ function fetchFromDblpApi(query_url, node, title, authorA, year, site, onSettled
       if (dblp_url === "/journals/pacmmod/pacmmod") {
         dblp_url = ccf.resolveVenueUrl(
           dblp_url,
-          resp.hit[0] && resp.hit[0].info ? resp.hit[0].info.number : "",
+          hits[0] && hits[0].info ? hits[0].info.number : "",
         );
       } else {
         dblp_url = ccf.rankDb[dblp_url];

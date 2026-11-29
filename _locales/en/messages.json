@@ -4,7 +4,7 @@
     "description": "Extension name."
   },
   "extDesc": {
-    "message": "Displays CCF recommended rank of conferences/journals in dblp, Google Scholar, Connected Papers and WoS.",
+    "message": "Displays CCF recommended rank of conferences/journals in dblp, Google Scholar, Connected Papers, Semantic Scholar and WoS.",
     "description": "Extension description."
   }
 }

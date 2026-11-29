@@ -9,6 +9,6 @@
     "prepare": "husky"
   },
   "lint-staged": {
-    "**/*": "prettier --write --ignore-unknown"
+    "*.{js,json,css,md,yaml,yml}": "prettier --write"
   }
 }

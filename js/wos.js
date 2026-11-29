@@ -13,6 +13,7 @@ wos.run = function () {
     wos.appendRanks();
   });
   setInterval(function () {
+    if (document.hidden) return;
     wos.appendRanks();
   }, 700);
 };
@@ -60,6 +61,8 @@ wos.appendRanks = function () {
         }
 
         if (meeting == "") {
+          // An empty conference name resolves to "CCF None" in ccf.js; it
+          // must never fall through to the arXiv/Preprint alias.
           items.push(getRankSpan(meeting, "meeting"));
         }
         node.after(items);

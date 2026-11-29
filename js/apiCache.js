@@ -54,9 +54,16 @@ apiCache.getItem = function (key) {
   const itemStr = localStorage.getItem(prefixedKey);
   if (itemStr == null) return null;
 
-  const now = new Date();
-  const item = JSON.parse(itemStr);
+  let item;
+  try {
+    item = JSON.parse(itemStr);
+  } catch (err) {
+    // A truncated/manually edited entry must not abort the whole badge pass.
+    localStorage.removeItem(prefixedKey);
+    return null;
+  }
 
+  const now = new Date();
   if (item == null || now.getTime() > item.expires) {
     localStorage.removeItem(prefixedKey);
     return null;

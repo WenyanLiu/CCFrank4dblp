@@ -13,6 +13,7 @@ semanticscholar.run = function () {
     semanticscholar.appendRanks();
   });
   setInterval(function () {
+    if (document.hidden) return;
     semanticscholar.appendRanks();
   }, 700);
 };

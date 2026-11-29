@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - master
 
 jobs:
   prettier:
@@ -21,4 +22,8 @@ jobs:
         uses: creyD/prettier_action@v4.3
         with:
           prettier_version: 3.3.3
+          # --write is intentional: switching to --check needs a repo-wide
+          # reformat in its own PR (most files predate the current Prettier
+          # defaults and use CRLF). .prettierrc uses endOfLine: auto so the
+          # action does not rewrite every file just for line endings.
           prettier_options: --write
