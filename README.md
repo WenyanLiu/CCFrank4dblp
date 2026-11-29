@@ -75,6 +75,14 @@ Clone CCFrank to a directory.
 
 ## What's New
 
+**Version 4.6.4**
+
+> Nov 29, 2026
+
+1. 修正期刊 World Wide Web（CCF-B）的全称——此前被误写成会议 The Web Conference，两者现在能正确区分（感谢 @OOOOOORAN 的 Pull request #165）。
+2. 修复 UbiComp 论文无法识别的问题：新增 Proc. ACM Interact. Mob. Wearable Ubiquitous Technologies（dblp `/journals/imwut`）作为 CCF-A，覆盖论文集改名后的新论文（感谢 #178 反馈）。
+3. 修复 PoPETs 论文被标为 CCF-None 的问题：2015 年起 PETS 会议论文改发在 Proceedings on Privacy Enhancing Technologies（dblp `/journals/popets`），现已按 CCF-C 识别（感谢 #51 反馈及 @lovelxc 的分析）。
+
 **Version 4.6.3**
 
 > Nov 25, 2026
@@ -469,9 +477,6 @@ Thanks goes to these wonderful people ([emoji key](https://allcontributors.org/d
     </tr>
     <tr>
       <td align="center" valign="top" width="14.28%"><a href="http://peichun.xyz"><img src="https://avatars.githubusercontent.com/u/113615790?v=4&size=100" width="100px" height="100px" alt="Peichun Hua"/><br /><sub><b>Peichun Hua</b></sub></a><br /><a href="https://github.com/WenyanLiu/CCFrank4dblp/commits?author=sarendis56" title="Code">💻</a> <a href="https://github.com/WenyanLiu/CCFrank4dblp/issues?q=author%3Asarendis56" title="Bug reports">🐛</a></td>
-      <td align="center" valign="top" width="14.28%"><a href="https://github.com/OOOOOORAN"><img src="https://avatars.githubusercontent.com/u/85605736?v=4&size=100" width="100px" height="100px" alt="OOOOOORAN"/><br /><sub><b>OOOOOORAN</b></sub></a><br /><a href="#data-OOOOOORAN" title="Data">🔣</a></td>
-      <td align="center" valign="top" width="14.28%"><a href="https://github.com/Josehokec"><img src="https://avatars.githubusercontent.com/u/39071589?v=4&size=100" width="100px" height="100px" alt="Shizhe LIU"/><br /><sub><b>Shizhe LIU</b></sub></a><br /><a href="#data-Josehokec" title="Data">🔣</a></td>
-      <td align="center" valign="top" width="14.28%"><a href="https://diaowenrui.github.io/"><img src="https://avatars.githubusercontent.com/u/10430418?v=4&size=100" width="100px" height="100px" alt="Wenrui Diao"/><br /><sub><b>Wenrui Diao</b></sub></a><br /><a href="#data-diaowenrui" title="Data">🔣</a></td>
     </tr>
   </tbody>
 </table>
