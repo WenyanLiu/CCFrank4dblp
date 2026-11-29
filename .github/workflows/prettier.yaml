@@ -22,8 +22,10 @@ jobs:
         uses: creyD/prettier_action@v4.3
         with:
           prettier_version: 3.3.3
-          # --write is intentional: switching to --check needs a repo-wide
-          # reformat in its own PR (most files predate the current Prettier
-          # defaults and use CRLF). .prettierrc uses endOfLine: auto so the
-          # action does not rewrite every file just for line endings.
-          prettier_options: --write
+          # The action runs `prettier $prettier_options` verbatim, so an
+          # explicit path is required: "--write" alone makes prettier read
+          # stdin and fail with "No parser and no file path given".
+          # "." mirrors the local `prettier --check .` verification; the repo
+          # is now fully formatted, so this should be a no-op.
+          # .prettierrc uses endOfLine: auto to avoid line-ending churn.
+          prettier_options: --write .
